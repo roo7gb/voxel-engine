@@ -1,7 +1,7 @@
 #include <chunk/chunk.hpp>
 #include <stdexcept>
+#include <vector>
 #include <voxel/voxel.hpp>
-#include <voxel/voxel_factory.hpp>
 #include <rendering/mesh_generator.hpp>
 #include <rendering/mesh.hpp>
 #include <rendering/renderer.hpp>
@@ -17,7 +17,7 @@ void coordCheck(int x, int y, int z) {
 
 Chunk::Chunk(const glm::ivec3& position)
   : position(position)
-  , voxels(CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE, VoxelFactory::createVoxel(VoxelType::Air)) {}
+  , voxels(CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE, Voxel(VoxelType::Air)) {}
 
 Voxel& Chunk::getVoxel(int x, int y, int z) {
   coordCheck(x, y, z);
@@ -25,33 +25,53 @@ Voxel& Chunk::getVoxel(int x, int y, int z) {
   return voxels.at(idx);
 }
 
-void Chunk::setVoxel(int x, int y, int z, VoxelType type) {
-  getVoxel(x, y, z).setType(type);
-
-  meshDirty = true;
+ChunkState Chunk::getState() const {
+  return state;
 }
 
-void Chunk::generateMesh() {
-  MeshData data = MeshGenerator::generateMesh(*this);
+unsigned int Chunk::getRevision() const {
+  return revision;
+}
 
+glm::ivec3 Chunk::getPosition() const {
+  return position;
+}
+
+void Chunk::setVoxel(int x, int y, int z, VoxelType type) {
+  getVoxel(x, y, z).setType(type);
+}
+
+void Chunk::setState(ChunkState state) {
+  this->state = state;
+}
+
+void Chunk::incRevision() {
+  ++revision;
+}
+
+std::vector<Voxel> Chunk::takeSnapshot() {
+  return voxels;
+}
+
+void Chunk::uploadMesh(MeshData data) {
   mesh.upload(data);
-
-  meshDirty = false;
 }
 
 void Chunk::render(
+  const Shader& shader,
   const glm::mat4& view,
   const glm::mat4& projection
 ) {
-
-  if (meshDirty)
-    generateMesh();
 
   glm::mat4 model = glm::translate(
     glm::mat4(1.0f),
     glm::vec3(position * CHUNK_SIZE)
   );
 
-  drawMesh(mesh, model, view, projection);
+  drawMesh(mesh, shader, model, view, projection);
+}
+
+void Chunk::releaseMesh() {
+  mesh.release();
 }
 

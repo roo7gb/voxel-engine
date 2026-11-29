@@ -16,6 +16,8 @@ public:
 
   void draw() const;
 
+  void release();
+
 private:
 
   unsigned int VAO = 0;
@@ -23,5 +25,9 @@ private:
   unsigned int EBO = 0;
 
   unsigned int idxCount = 0;
+
+  bool uploaded = false;
+
+  void createBuffers();
 };
 

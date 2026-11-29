@@ -2,10 +2,20 @@
 
 #include <voxel/voxel.hpp>
 #include <rendering/mesh.hpp>
+#include <shader.hpp>
 #include <vector>
 #include <glm/glm.hpp>
 
 constexpr int CHUNK_SIZE = 16;
+
+enum class ChunkState {
+  Unloaded,
+  Generating,
+  Generated,
+  Meshing,
+  MeshReady,
+  Loaded
+};
 
 class Chunk {
 public:
@@ -14,23 +24,40 @@ public:
 
   Voxel& getVoxel(int x, int y, int z);
 
+  ChunkState getState() const;
+
+  unsigned int getRevision() const;
+
+  glm::ivec3 getPosition() const;
+
   void setVoxel(int x, int y, int z, VoxelType type);
 
-  void generateMesh();
+  void setState(ChunkState state);
+
+  void incRevision();
+
+  std::vector<Voxel> takeSnapshot();
+
+  void uploadMesh(MeshData data);
 
   void render(
+    const Shader& shader,
     const glm::mat4& view,
     const glm::mat4& projection
   );
 
+  void releaseMesh();
+
 private:
+
+  ChunkState state = ChunkState::Unloaded;
+
+  unsigned int revision = 0;
 
   std::vector<Voxel> voxels;
 
   const glm::ivec3 position;
 
   Mesh mesh;
-
-  bool meshDirty = true;
 };
 

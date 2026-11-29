@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <voxel/voxel.hpp>
 #include <glm/glm.hpp>
 #include <rendering/vertex.hpp>
 
@@ -11,8 +12,5 @@ struct MeshData {
   std::vector<unsigned int> indices;
 };
 
-class MeshGenerator {
-public:
-  static MeshData generateMesh(Chunk& chunk);
-};
+MeshData generateMesh(const std::vector<Voxel>& snapshot);
 

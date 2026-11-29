@@ -6,6 +6,7 @@ layout ( location = 2 ) in vec3 aNormal;
 
 out vec3 Normal;
 out vec3 FragPos;
+out vec2 TexCoords;
 
 uniform mat4 model;
 uniform mat4 view;
@@ -17,6 +18,8 @@ void main() {
   FragPos = worldPos.xyz;
 
   Normal = mat3(transpose(inverse(model))) * aNormal;
+
+  TexCoords = aTexCoords;
 
   gl_Position = projection * view * worldPos;
 }

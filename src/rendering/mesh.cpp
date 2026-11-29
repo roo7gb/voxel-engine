@@ -1,8 +1,12 @@
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+#include <iterator>
 #include <rendering/mesh.hpp>
 #include <rendering/mesh_generator.hpp>
 #include <rendering/vertex.hpp>
 #include <glad/glad.h>
 #include <cstddef>
+#include <stdexcept>
 
 Mesh::Mesh() {
   glGenVertexArrays(1, &VAO);
@@ -19,18 +23,41 @@ Mesh::~Mesh() {
     glDeleteVertexArrays(1, &VAO);
 }
 
+void Mesh::createBuffers() {
+  if (glfwGetCurrentContext() == nullptr) {
+    throw std::runtime_error("No OpenGL context is current!");
+  }
+
+  if (VAO != 0)
+    return;
+
+  glGenVertexArrays(1, &VAO);
+  glGenBuffers(1, &VBO);
+  glGenBuffers(1, &EBO);
+}
+
 void Mesh::upload(const MeshData& data) {
-  idxCount = static_cast<unsigned int>(data.indices.size());
+  createBuffers();
+
+  if (data.vertices.empty() || data.indices.empty()) {
+    idxCount = 0;
+    uploaded = true;
+    return;
+  }
+
+  for (unsigned int idx : data.indices) {
+    if (idx >= data.vertices.size())
+      throw std::runtime_error("Mesh contains an invalid vertex index!");
+  }
 
   glBindVertexArray(VAO);
-
   glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-  glBufferData(GL_ARRAY_BUFFER, data.vertices.size() * sizeof(Vertex), data.vertices.data(), GL_STATIC_DRAW);
+  glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(data.vertices.size() * sizeof(Vertex)), data.vertices.data(), GL_STATIC_DRAW);
 
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER, data.indices.size() * sizeof(unsigned int), data.indices.data(), GL_STATIC_DRAW);
+  glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(data.indices.size() * sizeof(unsigned int)), data.indices.data(), GL_STATIC_DRAW);
 
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
 
@@ -45,14 +72,39 @@ void Mesh::upload(const MeshData& data) {
   glEnableVertexAttribArray(2);
 
   glBindVertexArray(0);
+
+  idxCount = static_cast<unsigned int>(data.indices.size());
+
+  uploaded = true;
 }
 
 void Mesh::draw() const {
-  if (idxCount == 0)
+  if (!uploaded || VAO == 0 || idxCount == 0)
     return;
 
   glBindVertexArray(VAO);
   glDrawElements(GL_TRIANGLES, idxCount, GL_UNSIGNED_INT, nullptr);
   glBindVertexArray(0);
+}
+
+void Mesh::release() {
+  if (glfwGetCurrentContext() == nullptr)
+    throw std::runtime_error("Cannot release mesh without an OpenGL context!");
+
+  if (EBO)
+    glDeleteBuffers(1, &EBO);
+
+  if (VBO)
+    glDeleteBuffers(1, &VBO);
+
+  if (VAO)
+    glDeleteVertexArrays(1, &VAO);
+
+  VAO = 0;
+  VBO = 0;
+  EBO = 0;
+
+  idxCount = 0;
+  uploaded = false;
 }
 

@@ -2,13 +2,16 @@
 
 in vec3 Normal;
 in vec3 FragPos;
+in vec2 TexCoords;
 
 out vec4 FragColor;
 
+uniform sampler2D textureAtlas;
 uniform vec3 lightDirection;
-uniform vec3 voxelColor;
 
 void main() {
+  vec4 texColor = texture(textureAtlas, TexCoords);
+
   vec3 norm = normalize(Normal);
 
   float ambient = 0.25;
@@ -17,6 +20,6 @@ void main() {
 
   float lighting = ambient + diffuse * 0.75;
 
-  FragColor = vec4(voxelColor * lighting, 1.0);
+  FragColor = vec4(texColor.rgb * lighting, texColor.a);
 }
 

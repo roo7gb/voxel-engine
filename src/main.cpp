@@ -2,9 +2,11 @@
 #include <GLFW/glfw3.h>
 #include <shader.hpp>
 #include <camera.hpp>
-#include <chunk/chunk_factory.hpp>
+#include <chunk/chunk_manager.hpp>
 #include <glm/glm.hpp>
+#include <filesystem>
 #include <iostream>
+#include "texture.hpp"
 
 void processInput(GLFWwindow* window);
 void mouseCallback(GLFWwindow* window, double xPos, double yPos);
@@ -43,11 +45,16 @@ int main() {
 
   Shader::init("../shaders/vertex.glsl", "../shaders/fragment.glsl");
 
-  auto chunk = ChunkFactory::createChunk(glm::ivec3(0, 0, 0));
+  ChunkManager manager(4);
+
+  std::filesystem::path path = std::filesystem::absolute("build").parent_path().parent_path() / "textures" / "atlas.jpg";
+  Texture textureAtlas(path.c_str());
 
   Shader::getInstance().use();
 
-  Shader::getInstance().setVec3("voxelColor", glm::vec3(0.3f, 0.8f, 0.3f));
+  Shader::getInstance().setInt("textureAtlas", 0);
+
+  textureAtlas.bind(0);
 
   while (!glfwWindowShouldClose(window)) {
 
@@ -61,16 +68,13 @@ int main() {
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    chunk->render(
-      Camera::getInstance().getView(),
-      Camera::getInstance().getProjection()
-    );
+    manager.update(Camera::getInstance());
+
+    manager.render(Shader::getInstance(), Camera::getInstance());
 
     glfwSwapBuffers(window);
     glfwPollEvents();
   }
-
-  chunk.reset();
 
   glfwTerminate();
 

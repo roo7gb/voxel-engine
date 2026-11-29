@@ -1,9 +1,11 @@
+#include "voxel/voxel_texture.hpp"
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_int3.hpp>
 #include <rendering/mesh_generator.hpp>
 #include <array>
 #include <chunk/chunk.hpp>
+#include <voxel/voxel.hpp>
 #include <glm/glm.hpp>
 
 namespace {
@@ -53,8 +55,8 @@ namespace {
     {{
       {0, 0, 1},
       {1, 0, 1},
-      {0, 1, 0},
-      {1, 1, 0}
+      {1, 1, 1},
+      {0, 1, 1}
     }},
     {{
       {1, 0, 0},
@@ -64,26 +66,45 @@ namespace {
     }}
   }};
 
-  constexpr std::array<glm::vec2, 4> texCoords = {{
-    {0.0f, 0.0f},
-    {1.0f, 0.0f},
-    {1.0f, 1.0f},
-    {0.0f, 1.0f}
-  }};
-
   constexpr unsigned int faceIndices[] = {
     0, 1, 2,
     2, 3, 0
   };
+
+  std::array<glm::vec2, 4> getFaceUVs(VoxelType type, int face, int atlasColumns, int atlasRows) {
+    VoxelTexture texture = getVoxelTexture(type);
+
+    glm::ivec2 tile;
+
+    if (face == 0)
+      tile = texture.top;
+    else if (face == 1)
+      tile = texture.bottom;
+    else
+      tile = texture.side;
+
+    float tileWidth = 1.0f / atlasColumns;
+    float tileHeight = 1.0f / atlasRows;
+
+    float u = tile.x * tileWidth;
+    float v = tile.y * tileHeight;
+
+    return {{
+      {u,             v},
+      {u + tileWidth, v},
+      {u + tileWidth, v + tileHeight},
+      {u,             v + tileHeight}
+    }};
+  }
 };
 
-MeshData MeshGenerator::generateMesh(Chunk& chunk) {
+MeshData generateMesh(const std::vector<Voxel>& snapshot) {
   MeshData mesh;
 
   for (int x = 0; x < CHUNK_SIZE; x++) {
     for (int y = 0; y < CHUNK_SIZE; y++) {
       for (int z = 0; z < CHUNK_SIZE; z++) {
-        const Voxel& voxel = chunk.getVoxel(x, y, z);
+        const Voxel& voxel = snapshot.at(x + CHUNK_SIZE * (y + CHUNK_SIZE * z));
 
         if (!voxel.solid())
           continue;
@@ -95,7 +116,7 @@ MeshData MeshGenerator::generateMesh(Chunk& chunk) {
           if (neighbor.x >= 0 && neighbor.x < CHUNK_SIZE &&
               neighbor.y >= 0 && neighbor.y < CHUNK_SIZE &&
               neighbor.z >= 0 && neighbor.z < CHUNK_SIZE) {
-            neighborSolid = chunk.getVoxel(neighbor.x, neighbor.y, neighbor.z).solid();
+            neighborSolid = snapshot.at(neighbor.x + CHUNK_SIZE * (neighbor.y + CHUNK_SIZE * neighbor.z)).solid();
           }
 
           if (neighborSolid)
@@ -103,10 +124,12 @@ MeshData MeshGenerator::generateMesh(Chunk& chunk) {
 
           unsigned int start = static_cast<unsigned int>(mesh.vertices.size());
 
+          auto faceUVs = getFaceUVs(voxel.getType(), face, 4, 1);
+
           for (int i = 0; i < 4; i++) {
             Vertex vertex;
             vertex.position = glm::vec3(x, y, z) + faceVertices[face][i];
-            vertex.texCoords = texCoords[i];
+            vertex.texCoords = faceUVs[i];
             vertex.normal = normals[face];
             mesh.vertices.push_back(vertex);
           }

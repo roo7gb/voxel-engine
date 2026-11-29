@@ -6,6 +6,7 @@
 
 void drawMesh(
   const Mesh& mesh,
+  const Shader& shader,
   const glm::mat4& model,
   const glm::mat4& view,
   const glm::mat4& projection

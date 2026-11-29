@@ -7,6 +7,8 @@
     stb
     cmake
     clang-tools
+    valgrind
+    libnoise
   ];
 
   languages.cplusplus = {
@@ -16,6 +18,7 @@
 
   tasks = {
     "voxel:setup".exec = "cmake -B build -G Ninja";
+    "voxel:setup:debug".exec = "cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug";
     "voxel:build".exec = "cmake --build build";
     "voxel:run" = {
       after = [ "voxel:build" ];
