@@ -6,11 +6,14 @@
 #include <glm/glm.hpp>
 #include <filesystem>
 #include <iostream>
+#include "raycast.hpp"
 #include "texture.hpp"
+#include "voxel/voxel.hpp"
 
 void processInput(GLFWwindow* window);
 void mouseCallback(GLFWwindow* window, double xPos, double yPos);
 void framebufferSizeCallback(GLFWwindow* window, int width, int height);
+void processVoxelInput(GLFWwindow* window, Camera& camera, ChunkManager& world);
 
 double deltaTime = 0.00;
 double lastFrame = 0.00;
@@ -45,9 +48,9 @@ int main() {
 
   Shader::init("../shaders/vertex.glsl", "../shaders/fragment.glsl");
 
-  ChunkManager manager(4);
+  ChunkManager manager(12);
 
-  std::filesystem::path path = std::filesystem::absolute("build").parent_path().parent_path() / "textures" / "atlas.jpg";
+  std::filesystem::path path = std::filesystem::absolute("build").parent_path().parent_path() / "textures" / "atlas.png";
   Texture textureAtlas(path.c_str());
 
   Shader::getInstance().use();
@@ -56,6 +59,7 @@ int main() {
 
   textureAtlas.bind(0);
 
+  std::cerr << "HERE!\n";
   while (!glfwWindowShouldClose(window)) {
 
     double currentFrame = glfwGetTime();
@@ -63,6 +67,7 @@ int main() {
     lastFrame = currentFrame;
 
     processInput(window);
+    processVoxelInput(window, Camera::getInstance(), manager);
 
     glClearColor(0.5f, 0.7f, 1.0f, 1.0f);
 
@@ -104,5 +109,29 @@ void mouseCallback(GLFWwindow* window, double xPosIn, double yPosIn) {
 
 void framebufferSizeCallback(GLFWwindow* window, int width, int height) {
   glViewport(0, 0, width, height);
+}
+
+void processVoxelInput(GLFWwindow* window, Camera& camera, ChunkManager& world) {
+  static bool previousLeft = false;
+  static bool previousRight = false;
+
+  bool left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+  bool right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
+
+  RaycastHit hit = raycastVoxels(world, camera.getPos(), camera.getFront(), 6.0f);
+
+  if (left && !previousLeft) {
+    if (hit.hit)
+      world.setVoxelWorld(hit.voxelPosition, VoxelType::Air);
+  }
+
+  if (right && !previousRight) {
+    if (hit.hit) {
+      world.setVoxelWorld(hit.voxelPosition + hit.normal, VoxelType::Stone);
+    }
+  }
+
+  previousLeft = left;
+  previousRight = right;
 }
 

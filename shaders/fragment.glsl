@@ -14,7 +14,7 @@ void main() {
 
   vec3 norm = normalize(Normal);
 
-  float ambient = 0.25;
+  float ambient = 0.5;
 
   float diffuse = max(dot(norm, normalize(-lightDirection)), 0.0);
 

@@ -14,6 +14,10 @@ public:
 
   void upload(const MeshData& data);
 
+  void swap(Mesh& other) noexcept;
+
+  void setDirty();
+
   void draw() const;
 
   void release();

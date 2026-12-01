@@ -1,5 +1,6 @@
 #include <chunk/chunk.hpp>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 #include <voxel/voxel.hpp>
 #include <rendering/mesh_generator.hpp>
@@ -29,6 +30,10 @@ ChunkState Chunk::getState() const {
   return state;
 }
 
+ChunkState Chunk::getMeshState() const {
+  return meshState;
+}
+
 unsigned int Chunk::getRevision() const {
   return revision;
 }
@@ -45,8 +50,15 @@ void Chunk::setState(ChunkState state) {
   this->state = state;
 }
 
+void Chunk::setMeshState(ChunkState state) {
+  if (state == ChunkState::MeshReady || state == ChunkState::Meshing || state == ChunkState::Unloaded)
+    this->state = state;
+}
+
 void Chunk::incRevision() {
   ++revision;
+  meshState = ChunkState::Unloaded;
+  dirty = true;
 }
 
 std::vector<Voxel> Chunk::takeSnapshot() {
@@ -54,7 +66,14 @@ std::vector<Voxel> Chunk::takeSnapshot() {
 }
 
 void Chunk::uploadMesh(MeshData data) {
-  mesh.upload(data);
+  Mesh newMesh;
+  newMesh.upload(data);
+
+  mesh.swap(newMesh);
+
+  meshReady = true;
+  meshState = ChunkState::MeshReady;
+  dirty = false;
 }
 
 void Chunk::render(
@@ -62,6 +81,9 @@ void Chunk::render(
   const glm::mat4& view,
   const glm::mat4& projection
 ) {
+
+  if (!meshReady)
+    return;
 
   glm::mat4 model = glm::translate(
     glm::mat4(1.0f),
@@ -73,5 +95,7 @@ void Chunk::render(
 
 void Chunk::releaseMesh() {
   mesh.release();
+  meshState = ChunkState::Unloaded;
+  meshReady = false;
 }
 

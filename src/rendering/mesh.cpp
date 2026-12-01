@@ -1,12 +1,12 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
-#include <iterator>
 #include <rendering/mesh.hpp>
 #include <rendering/mesh_generator.hpp>
 #include <rendering/vertex.hpp>
 #include <glad/glad.h>
 #include <cstddef>
 #include <stdexcept>
+#include <utility>
 
 Mesh::Mesh() {
   glGenVertexArrays(1, &VAO);
@@ -76,6 +76,14 @@ void Mesh::upload(const MeshData& data) {
   idxCount = static_cast<unsigned int>(data.indices.size());
 
   uploaded = true;
+}
+
+void Mesh::swap(Mesh& other) noexcept {
+  std::swap(VAO, other.VAO);
+  std::swap(VBO, other.VBO);
+  std::swap(EBO, other.EBO);
+  std::swap(idxCount, other.idxCount);
+  std::swap(uploaded, other.uploaded);
 }
 
 void Mesh::draw() const {

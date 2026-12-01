@@ -14,7 +14,8 @@ enum class ChunkState {
   Generated,
   Meshing,
   MeshReady,
-  Loaded
+  Loaded,
+  Updated
 };
 
 class Chunk {
@@ -26,6 +27,8 @@ public:
 
   ChunkState getState() const;
 
+  ChunkState getMeshState() const;
+
   unsigned int getRevision() const;
 
   glm::ivec3 getPosition() const;
@@ -33,6 +36,7 @@ public:
   void setVoxel(int x, int y, int z, VoxelType type);
 
   void setState(ChunkState state);
+  void setMeshState(ChunkState state);
 
   void incRevision();
 
@@ -52,7 +56,12 @@ private:
 
   ChunkState state = ChunkState::Unloaded;
 
+  ChunkState meshState = ChunkState::Unloaded;
+
   unsigned int revision = 0;
+
+  bool dirty = true;
+  bool meshReady = false;
 
   std::vector<Voxel> voxels;
 
