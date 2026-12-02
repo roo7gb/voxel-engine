@@ -1,3 +1,4 @@
+#include "shader.hpp"
 #include <glad/glad.h>
 #include <fstream>
 #include <iostream>
@@ -6,7 +7,6 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <shader.hpp>
 
 std::unique_ptr<Shader> Shader::instance = nullptr;
 std::once_flag Shader::initFlag;

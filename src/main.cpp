@@ -59,7 +59,6 @@ int main() {
 
   textureAtlas.bind(0);
 
-  std::cerr << "HERE!\n";
   while (!glfwWindowShouldClose(window)) {
 
     double currentFrame = glfwGetTime();
@@ -74,7 +73,6 @@ int main() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     manager.update(Camera::getInstance());
-
     manager.render(Shader::getInstance(), Camera::getInstance());
 
     glfwSwapBuffers(window);

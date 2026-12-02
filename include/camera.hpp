@@ -34,7 +34,7 @@ private:
   glm::vec3 position;
   glm::mat4 projection;
 
-  int screenWidth = 1920;
+  int screenWidth = 2560;
   int screenHeight = 1080;
   float fov = 90;
 

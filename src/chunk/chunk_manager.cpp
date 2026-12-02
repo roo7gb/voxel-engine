@@ -143,22 +143,24 @@ bool ChunkManager::setVoxelWorld(const glm::ivec3& worldPosition, VoxelType type
   {
     Chunk* chunk = getChunk(coord);
 
-    if (!chunk)
+    if (chunk) {
+
+      int localX = worldPosition.x - coord.x * CHUNK_SIZE;
+      int localY = worldPosition.y - coord.y * CHUNK_SIZE;
+      int localZ = worldPosition.z - coord.z * CHUNK_SIZE;
+
+      chunk->setVoxel(
+        localX,
+        localY,
+        localZ,
+        type
+      );
+
+      chunk->incRevision();
+      invalidateNeighbors(coord, localX, localY, localZ);
+    } else {
       setVoxel = false;
-
-    int localX = worldPosition.x - coord.x * CHUNK_SIZE;
-    int localY = worldPosition.y - coord.y * CHUNK_SIZE;
-    int localZ = worldPosition.z - coord.z * CHUNK_SIZE;
-
-    chunk->setVoxel(
-      localX,
-      localY,
-      localZ,
-      type
-    );
-
-    chunk->incRevision();
-    invalidateNeighbors(coord, localX, localY, localZ);
+    }
   }
 
   return setVoxel;
@@ -199,9 +201,9 @@ void ChunkManager::scheduleMeshGeneration(const ChunkCoordinate& coord) {
     std::lock_guard<std::mutex> lock(chunkMutex);
 
     Chunk* chunk = getChunk(coord);
-    if(chunk->getMeshState() == ChunkState::Unloaded || chunk->getState() == ChunkState::Generated) {
+    if(chunk->isDirty() && !chunk->meshing()) {
     
-      chunk->setMeshState(ChunkState::Meshing);
+      chunk->setMeshJobState(true);
       voxelSnapshot = chunk->takeSnapshot();
       revision = chunk->getRevision();
     } else {
@@ -212,7 +214,7 @@ void ChunkManager::scheduleMeshGeneration(const ChunkCoordinate& coord) {
   if (meshing)
     return;
 
-  threadPool.enqueue([this, coord, voxelSnapshot, revision]() {
+  threadPool.enqueue([this, coord, voxelSnapshot, revision]() mutable {
 
     MeshData meshData = generateMesh(voxelSnapshot);
 
@@ -252,8 +254,10 @@ void ChunkManager::processCompletedMeshes() {
       if (!chunk)
         continue;
 
-      if (chunk->getRevision() != result.revision)
-        continue;
+      if (chunk->getRevision() != result.revision) {
+        chunk->setMeshJobState(false);
+        chunk->setDirty(true);
+      }
 
       chunk->uploadMesh(result.meshData);
 
@@ -288,7 +292,7 @@ void ChunkManager::update(const Camera& camera) {
     std::lock_guard<std::mutex> lock(chunkMutex);
 
     for (auto it = chunks.begin(); it != chunks.end(); it++) {
-      if (it->second->getState() == ChunkState::Generated || it->second->getMeshState() == ChunkState::Unloaded)
+      if (it->second->getState() == ChunkState::Generated || it->second->isDirty())
         chunksToMesh.push_back(it->first);
     }
   }
@@ -314,7 +318,7 @@ void ChunkManager::render(const Shader& shader, const Camera& camera) {
     std::lock_guard<std::mutex> lock(chunkMutex);
 
     for (auto& [coord, chunk] : chunks) {
-      if (chunk->getState() != ChunkState::Loaded && chunk->getState() != ChunkState::Updated)
+      if (chunk->getState() != ChunkState::Loaded && !chunk->isMeshReady())
         continue;
 
       glm::vec3 min = glm::vec3(coord.x, coord.y, coord.z) * static_cast<float>(CHUNK_SIZE);
@@ -350,30 +354,32 @@ void ChunkManager::unloadDistantChunks(const ChunkCoordinate& playerChunk) {
 
 void ChunkManager::invalidateNeighbors(const ChunkCoordinate& coord, int x, int y, int z) {
 
+  auto invalidate = [&](const ChunkCoordinate coord) {
+
+    Chunk* neighbor = getChunk(coord);
+
+    if (neighbor)
+      neighbor->incRevision();
+  };
+
   if (x == 0) {
-    auto chunk = getChunk({coord.x - 1, coord.y, coord.z});
-    chunk->incRevision();
+    invalidate({coord.x - 1, coord.y, coord.z});
   }
 
   if (x == 15) {
-    auto chunk = getChunk({coord.x + 1, coord.y, coord.z});
-    chunk->incRevision();
+    invalidate({coord.x + 1, coord.y, coord.z});
   }
   if (y == 0) {
-    auto chunk = getChunk({coord.x, coord.y - 1, coord.z});
-    chunk->incRevision();
+    invalidate({coord.x, coord.y - 1, coord.z});
   }
   if (y == 15) {
-    auto chunk = getChunk({coord.x, coord.y + 1, coord.z});
-    chunk->incRevision();
+    invalidate({coord.x, coord.y + 1, coord.z});
   }
   if (z == 0) {
-    auto chunk = getChunk({coord.x, coord.y, coord.z - 1});
-    chunk->incRevision();
+    invalidate({coord.x, coord.y, coord.z - 1});
   }
   if (z == 15) {
-    auto chunk = getChunk({coord.x, coord.y, coord.z + 1});
-    chunk->incRevision();
+    invalidate({coord.x, coord.y, coord.z + 1});
   }
 }
 

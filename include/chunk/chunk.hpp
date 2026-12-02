@@ -1,8 +1,8 @@
 #pragma once
 
-#include <voxel/voxel.hpp>
-#include <rendering/mesh.hpp>
-#include <shader.hpp>
+#include "voxel/voxel.hpp"
+#include "rendering/mesh.hpp"
+#include "shader.hpp"
 #include <vector>
 #include <glm/glm.hpp>
 
@@ -33,10 +33,19 @@ public:
 
   glm::ivec3 getPosition() const;
 
+  bool isMeshReady() const;
+
+  bool isDirty() const;
+
+  bool meshing() const;
+
   void setVoxel(int x, int y, int z, VoxelType type);
 
   void setState(ChunkState state);
-  void setMeshState(ChunkState state);
+
+  void setDirty(bool state);
+
+  void setMeshJobState(bool state);
 
   void incRevision();
 
@@ -56,17 +65,18 @@ private:
 
   ChunkState state = ChunkState::Unloaded;
 
-  ChunkState meshState = ChunkState::Unloaded;
-
   unsigned int revision = 0;
 
   bool dirty = true;
   bool meshReady = false;
+  bool meshJobRunning = false;
 
   std::vector<Voxel> voxels;
 
   const glm::ivec3 position;
 
   Mesh mesh;
+
+  Mesh newMesh;
 };
 

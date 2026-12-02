@@ -1,11 +1,10 @@
-#include <chunk/chunk.hpp>
+#include "chunk/chunk.hpp"
 #include <stdexcept>
-#include <utility>
 #include <vector>
-#include <voxel/voxel.hpp>
-#include <rendering/mesh_generator.hpp>
-#include <rendering/mesh.hpp>
-#include <rendering/renderer.hpp>
+#include "voxel/voxel.hpp"
+#include "rendering/mesh_generator.hpp"
+#include "rendering/mesh.hpp"
+#include "rendering/renderer.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 
 void coordCheck(int x, int y, int z) {
@@ -30,16 +29,24 @@ ChunkState Chunk::getState() const {
   return state;
 }
 
-ChunkState Chunk::getMeshState() const {
-  return meshState;
-}
-
 unsigned int Chunk::getRevision() const {
   return revision;
 }
 
 glm::ivec3 Chunk::getPosition() const {
   return position;
+}
+
+bool Chunk::isDirty() const {
+  return dirty;
+}
+
+bool Chunk::isMeshReady() const {
+  return meshReady;
+}
+
+bool Chunk::meshing() const {
+  return meshJobRunning;
 }
 
 void Chunk::setVoxel(int x, int y, int z, VoxelType type) {
@@ -50,14 +57,16 @@ void Chunk::setState(ChunkState state) {
   this->state = state;
 }
 
-void Chunk::setMeshState(ChunkState state) {
-  if (state == ChunkState::MeshReady || state == ChunkState::Meshing || state == ChunkState::Unloaded)
-    this->state = state;
+void Chunk::setDirty(bool state) {
+  dirty = state;
+}
+
+void Chunk::setMeshJobState(bool state) {
+  meshJobRunning = state;
 }
 
 void Chunk::incRevision() {
   ++revision;
-  meshState = ChunkState::Unloaded;
   dirty = true;
 }
 
@@ -66,14 +75,12 @@ std::vector<Voxel> Chunk::takeSnapshot() {
 }
 
 void Chunk::uploadMesh(MeshData data) {
-  Mesh newMesh;
   newMesh.upload(data);
-
   mesh.swap(newMesh);
 
   meshReady = true;
-  meshState = ChunkState::MeshReady;
   dirty = false;
+  meshJobRunning = false;
 }
 
 void Chunk::render(
@@ -95,7 +102,7 @@ void Chunk::render(
 
 void Chunk::releaseMesh() {
   mesh.release();
-  meshState = ChunkState::Unloaded;
   meshReady = false;
+  dirty = true;
 }
 
