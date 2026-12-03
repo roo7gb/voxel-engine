@@ -61,9 +61,9 @@ devenv tasks run voxel
 
 ## Visuals
 
-[./visuals/sshot1.png]
+![Landscape](./visuals/sshot1.png)
 
-[./visuals/sshot2.png]
+![Top-down](./visuals/sshot2.png)
 
-[./visuals/sshot3.png]
+![Building!](./visuals/sshot3.png)
 
